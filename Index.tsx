@@ -1,5 +1,5 @@
 "use client";
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import styles from "./arcade.module.css";
 
@@ -35,11 +35,27 @@ export default function Index({
    * below. Off by default — a long index would spill into the footer.
    */
   bleed = false,
+  /**
+   * Keep an image on screen even when nothing is hovered, instead of an empty column.
+   * Before the first hover it shows the newest row with an image, sitting at the top of the
+   * column beside that row; from then on it holds whatever was last pointed at rather than
+   * emptying, so the index always has a picture and hovering only changes which one.
+   * Off by default: a site whose index is mostly text wants the column to stay quiet.
+   */
+  restingImage = false,
+  /**
+   * With restingImage, step through the rows on a timer while nothing is hovered, so the column
+   * shows the whole index rather than only its newest row. Hovering takes over and the cycle
+   * picks up again on leaving. Milliseconds; omit it and the resting image stays put.
+   */
+  cycleMs,
 }: {
   groups: IndexGroup[];
   className?: string;
   showKind?: boolean;
   bleed?: boolean;
+  restingImage?: boolean;
+  cycleMs?: number;
 }) {
   const colRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLDivElement>(null);
@@ -48,7 +64,25 @@ export default function Index({
   const [top, setTop] = useState(0);
   const [broken, setBroken] = useState<Record<string, boolean>>({});
 
-  const row = active?.row;
+  // what the column falls back to under restingImage, newest first
+  const shots = restingImage ? groups.flatMap((g) => g.rows).filter((r) => r.image) : [];
+  const [restAt, setRestAt] = useState(0);
+
+  /*
+   * The resting cycle. It is paused while a row is hovered — `active` is a dependency, so the
+   * timer is torn down on enter and started again on leave. The tick checks the column still has
+   * a layout box: narrow screens hide it, and a hidden column should not be re-rendering.
+   */
+  useEffect(() => {
+    if (!cycleMs || shots.length < 2 || active) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => {
+      if (colRef.current?.offsetParent) setRestAt((i) => (i + 1) % shots.length);
+    }, cycleMs);
+    return () => clearInterval(t);
+  }, [cycleMs, shots.length, active]);
+
+  const row = active?.row ?? shots[restAt % (shots.length || 1)];
   const showImage = !!row?.image;
   const showText = !!row && !showImage && !!row.preview;
 
@@ -67,15 +101,21 @@ export default function Index({
   const labelChars = Math.max(...groups.map((g) => g.label.length));
 
   const show = (r: IndexRow, el: HTMLElement) => setActive(r.image || r.preview ? { row: r, el } : null);
+
   return (
     <section className={`${styles.index} ${styles.g4} ${className}`}>
       <div
-        className={`${styles.imageCol} ${bleed ? styles.imageColBleed : ""}`}
+        className={`${styles.imageCol} ${bleed ? styles.imageColBleed : ""} ${restingImage ? styles.imageColRest : ""}`}
         ref={colRef}
         aria-hidden="true"
         style={{ "--label-chars": labelChars } as React.CSSProperties}
       >
-        <div ref={imgRef} className={styles.hov} data-on={showImage} style={{ top: showImage ? top : 0, background: row?.tone }}>
+        <div
+          ref={imgRef}
+          className={styles.hov}
+          data-on={showImage}
+          style={{ top: showImage ? top : 0, background: row?.tone }}
+        >
           {row?.image && !broken[row.image] ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={row.image} alt="" onError={() => setBroken((b) => ({ ...b, [row.image!]: true }))} />

@@ -42,14 +42,21 @@ is off by default**, so adding one can never change the site that doesn't pass i
 | `ArcadeHeader` | `links` | Nav items. Omit it and the `<nav>` is left out entirely, rather than rendering an empty landmark. |
 | `Index` | `showKind` | Bring back the type column (Product, Data, a note's first tag…). Rows otherwise read number, title, date. |
 | `Index` | `bleed` | Let the hover image run past the bottom of the index. For a short index the image is taller than the rows, so clamping pins every row to the same spot; bleeding lets it spill into whatever is below. A long index would spill into the footer, hence off by default. |
+| `Index` | `restingImage` | Keep an image on screen when nothing is hovered, instead of a column that is blank until you happen to point at a row. For an index of things that are mostly pictures, where an empty column reads as missing. The column also claims the height its picture needs, so the section below is pushed down rather than covered. Off by default. |
+| `Index` | `cycleMs` | With `restingImage`, step through the rows on a timer while nothing is hovered, so the column shows the whole index and not only its newest row. Hovering takes over and the cycle resumes on leaving. Paused under `prefers-reduced-motion`, and while the column is hidden. |
 | `WordmarkFooter` | `linksLabel` | A label line above the links column, the way `place` labels the clock. |
 | `WordmarkFooter` | `yearLabel` | A label line above the year. With one, the year drops its `©`, since it is no longer a copyright line. |
 | `WordmarkFooter` | `updated` | An ISO date rendered as "Sep 2026" in the year column, so a site can show when its content changed rather than today's date. |
 | `WordmarkFooter` | `mutedLabels` | Grey every column's label line, leaving the values in ink — the treatment `.postMeta` already uses. |
 | `ArcadeShell` | `tokenCss` | Extra CSS injected inside the wrapper, e.g. desaiwang.com's bridge mapping the old site's tokens onto Arcade's. |
 
-As of now desaimakes.com passes `bleed`, `linksLabel`, `yearLabel`, `updated` and `mutedLabels`
-and no `links`; desaiwang.com passes `links` and `tokenCss`.
+As of now desaimakes.com passes `restingImage`, `cycleMs`, `linksLabel`, `yearLabel`, `updated`
+and `mutedLabels` and no `links`; desaiwang.com passes `links` and `tokenCss`.
+
+`bleed` and `restingImage` are alternatives rather than a pair. `bleed` lets a tile that is only
+up while you point at a row spill past the index; a tile that never leaves would spill
+permanently, so `restingImage` has the column claim that height instead and there is nothing left
+to bleed. desaimakes.com passed `bleed` until it took `restingImage`.
 
 ## Working on it
 
