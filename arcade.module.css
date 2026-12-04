@@ -154,7 +154,17 @@
  * rather than covered. align-self keeps the ratio from being stretched away by the row.
  */
 .imageColRest { aspect-ratio: 4 / 3; align-self: start; }
-.hov img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/*
+ * Every photo a resting cycle can show is mounted at once and stacked here; only the current one
+ * is opaque, so a tick cross-fades between two decoded images instead of re-pointing one <img>
+ * at a URL it has not fetched yet. A hover-only index mounts a single tile, which is always the
+ * current one.
+ */
+.hov img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+  opacity: 0; transition: opacity .35s ease;
+}
+.hov img[data-on="true"] { opacity: 1; }
 .hovFallback { font-family: var(--font-family), sans-serif; font-weight: 500; font-size: calc(var(--unit) * 2.5); letter-spacing: -.02em; color: rgba(0, 0, 0, .65); text-transform: none; padding: var(--gut); text-align: center; }
 
 /* hover text (notes): the abstract, set in Inter, beside the hovered row */
@@ -317,10 +327,10 @@
 /* dark: placeholder text on dark tiles */
 .root[data-theme="dark"] .hovFallback { color: rgba(0, 0, 0, .7); }
 
-/* The tile slides down the column as it follows the pointer. That was always true, but under
-   Index's restingImage prop the tile never fades out between rows, so the slide is the only
-   thing moving and it carries the whole way. Cut it for anyone who asked for less motion: the
-   image still changes, it just changes in place. */
+/* Two things move here: the tile slides down the column as it follows the pointer, and one photo
+   cross-fades into the next. Cut both for anyone who asked for less motion — the image still
+   changes, it just changes in place and at once. (The resting cycle stops entirely under the same
+   query; this is for the hover.) */
 @media (prefers-reduced-motion: reduce) {
-  .hov, .hovText { transition: none; }
+  .hov, .hovText, .hov img { transition: none; }
 }

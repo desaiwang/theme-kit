@@ -86,8 +86,18 @@ export default function Index({
   const showImage = !!row?.image;
   const showText = !!row && !showImage && !!row.preview;
 
+  /*
+   * Travel needs somewhere to go: a box can only slide as far as `lowest` before its bottom
+   * leaves the column. restingImage gives the column the tile's own 4 / 3 ratio, so for an image
+   * that gap is exactly zero and the tile can only ever sit at the top — the measuring below is
+   * skipped rather than run to arrive at 0. A preview is shorter than the column, so it still
+   * travels, as does every tile on a hover-only index, where the column is as tall as the rows.
+   */
+  const pinned = restingImage && showImage;
+
   // after React has rendered the hovered row's image or text, centre that box on the row
   useLayoutEffect(() => {
+    if (pinned) return;
     const box = showImage ? imgRef.current : showText ? textRef.current : null;
     if (!active || !box || !colRef.current) return;
     const col = colRef.current.getBoundingClientRect();
@@ -95,7 +105,17 @@ export default function Index({
     const t = r.top - col.top + r.height / 2 - box.offsetHeight / 2;
     const lowest = bleed ? Infinity : colRef.current.offsetHeight - box.offsetHeight;
     setTop(Math.max(0, Math.min(t, lowest)));
-  }, [active, showImage, showText, bleed]);
+  }, [active, showImage, showText, bleed, pinned]);
+
+  /*
+   * What the tile mounts. A resting cycle mounts every photo at once and a tick only moves which
+   * one is opaque, so the step cross-fades between two images that are already decoded; one
+   * <img> whose src is replaced can neither fade nor be fetched before it is wanted. A
+   * hover-only index keeps the single tile: mounting the whole index would fetch every photo on
+   * load for a column that may never be pointed at.
+   */
+  const tiles = shots.length > 1 ? shots : row?.image ? [row] : [];
+  const stacked = tiles.length > 1;
 
   // the hover column starts just past the longest section label
   const labelChars = Math.max(...groups.map((g) => g.label.length));
@@ -114,14 +134,26 @@ export default function Index({
           ref={imgRef}
           className={styles.hov}
           data-on={showImage}
-          style={{ top: showImage ? top : 0, background: row?.tone }}
+          style={{ top: showImage && !pinned ? top : 0, background: row?.tone }}
         >
-          {row?.image && !broken[row.image] ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={row.image} alt="" onError={() => setBroken((b) => ({ ...b, [row.image!]: true }))} />
-          ) : row?.image ? (
-            <span className={styles.hovFallback}>{row.title}</span>
-          ) : null}
+          {tiles.map((r, i) =>
+            broken[r.image!] ? null : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                // stacked, each photo is its own element; alone, one element whose src is
+                // swapped, so the tile holds the last picture until the next one has decoded
+                key={stacked ? r.image : "solo"}
+                src={r.image}
+                alt=""
+                data-on={r.image === row?.image}
+                // the train widget is a transparent PNG
+                style={{ background: r.tone }}
+                loading={i === 0 ? "eager" : "lazy"}
+                onError={() => setBroken((b) => ({ ...b, [r.image!]: true }))}
+              />
+            ),
+          )}
+          {row?.image && broken[row.image] ? <span className={styles.hovFallback}>{row.title}</span> : null}
         </div>
         <div ref={textRef} className={styles.hovText} data-on={showText} style={{ top: showText ? top : 0 }}>
           {showText ? row.preview : null}
