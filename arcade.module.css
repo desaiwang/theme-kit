@@ -266,7 +266,13 @@
    that row, and the g's tail hangs down beside it */
 @media (min-width: 769px) {
   .foot { position: relative; }
-  .wordmark { line-height: 1.18; overflow: visible; margin-bottom: 40px; }
+  /*
+   * Less padding than the phone gets, for more apparent space, not less. The leading above the
+   * cap height scales with the type: 4px at 64px, 57px at 222px. So 10 units reads as an 83px
+   * gap on a phone and a 136px one here, off the same number. 6 brings this back to about 104.
+   * 3.3 would match the phone exactly; a little over is deliberate at this size.
+   */
+  .wordmark { line-height: 1.18; overflow: visible; margin-bottom: 40px; padding-top: calc(var(--unit) * 6); }
   .meta { position: absolute; left: 0; right: 0; bottom: 0; padding-top: 0; padding-bottom: 24px; line-height: 1.4; }
 }
 
