@@ -245,7 +245,9 @@
 .foot { overflow: hidden; }
 .wordmark {
   margin: 0;
-  padding: calc(var(--unit) * 17.5) 8px 0;
+  /* the wordmark is set very large, so it brings its own air: about 57px of leading sits above
+     the cap height before any padding does anything. 12 units on top of that is the break. */
+  padding: calc(var(--unit) * 12) 8px 0;
   font-family: var(--font-family), system-ui, sans-serif;
   font-weight: 500;
   font-size: clamp(64px, 15.4vw, 300px);
