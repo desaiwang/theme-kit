@@ -58,6 +58,40 @@ up while you point at a row spill past the index; a tile that never leaves would
 permanently, so `restingImage` has the column claim that height instead and there is nothing left
 to bleed. desaimakes.com passed `bleed` until it took `restingImage`.
 
+## Known rough edges
+
+Three things in `Index` that a review turned up, left in deliberately rather than fixed blind —
+the first is a design call, and all three change both sites.
+
+**The resting tile does not follow the pointer.** `.imageColRest` gives the column
+`aspect-ratio: 4 / 3`, which makes it exactly as tall as `.hov` — both are `width: 100%` of the
+same box at the same ratio. So `lowest` in the centring effect is always `0`, the tile's inline
+`top` never leaves `0px`, and the `useLayoutEffect`, the `top` state, the `transition: top` on
+`.hov` and the `prefers-reduced-motion` rule guarding it are all inert under this prop. Measured
+on desaimakes' index at 1440: the tile's centre is pinned at 767 while the nine rows run 543 to
+756, so pointing at the newest row puts its photo 224px below it. The oldest row happens to line
+up, which is why it reads as fine at a glance. The image still swaps; only the travel is dead.
+
+Whether that is a bug depends on what `restingImage` is for. Claiming only the picture's height
+is exactly what it was written to do, and letting the tile travel again means the column has to
+be as tall as the index, pushing whatever follows it down — which is the thing `bleed` exists to
+opt into. So the real defect is the dead code, not the pinning. Fixing it means picking one:
+restore the travel and accept the taller column, or delete the paths that no longer run.
+
+**`restingImage` does not hold the last-hovered row**, which its own JSDoc promises it does.
+`const row = active?.row ?? shots[restAt]` — on mouse leave `active` goes `null` and the column
+snaps back to `shots[restAt]` rather than staying where it was. With `cycleMs` the timer is
+moving anyway so it is hard to see; without it `restAt` never advances, so every un-hover jumps
+back to the newest image and the documented behaviour is unreachable. Either the prop or the
+comment should change.
+
+**The cycle has no crossfade.** `.hov` renders one `<img>` whose `src` is replaced every tick
+while `data-on` stays `"true"`, so the `transition: opacity .12s` never fires and each photo is
+only requested at the moment it is shown. On a slow connection the tile holds the previous
+picture until the new one decodes and then pops to it. Both sibling implementations on
+desaimakes — the mobile index preview and the view-next tile — avoid this by stacking every
+image and cross-fading between them, which is the pattern to copy if this is worth fixing.
+
 ## Working on it
 
 The submodule is a real checkout, so edit the files in place from whichever site you're in:
